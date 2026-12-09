@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StreamFlix</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#0a0a10">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#07070c;--card:#12121b;--line:#ffffff17;--red:#e50914;--mut:#9ca3af}
+*{box-sizing:border-box}
+body{margin:0;color:#fff;font-family:'Segoe UI',Arial,sans-serif;min-height:100vh;background:radial-gradient(1100px 500px at 15% -10%,#e5091440,transparent),radial-gradient(900px 500px at 100% 0,#6d28d933,transparent),var(--bg)}
+input,select{background:#14141c;color:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;outline:none;color-scheme:dark}
+input:focus{border-color:var(--red)}
+input::placeholder{color:#6b7280}
+button{border:0;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer;color:#fff;background:#232331;transition:.2s}
+button:hover{filter:brightness(1.2);transform:translateY(-1px)}
+.red{background:linear-gradient(135deg,#ff2d3d,#b20710);box-shadow:0 6px 20px #e5091455}
+.gold{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#111}
+.green{background:#16a34a}
+.salir{background:linear-gradient(135deg,#d946ef,#7e22ce)!important;color:#fff!important;box-shadow:0 0 0 2px #fff6,0 6px 20px #a21caf88;margin-left:14px;border-left:0}
+.logo{font-size:26px;font-weight:900;letter-spacing:2px;margin:0;background:linear-gradient(90deg,#ff2d3d,#ff8a3d);-webkit-background-clip:text;color:transparent}
+header{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 22px;background:#07070ccc;backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+main{padding:20px 22px}
+h2{margin:18px 0 6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:20px;margin-top:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;transition:.3s}
+.card:hover{transform:translateY(-6px) scale(1.03);box-shadow:0 14px 40px #e5091440;border-color:#e5091488}
+.mb{height:170px;background:#000}
+.mb img,.mb iframe{width:100%;height:100%;object-fit:cover;border:0;display:block}
+.mb iframe{pointer-events:none}
+.cb{padding:14px}
+.badge{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#111;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:800}
+.meta{color:var(--mut);font-size:13px;margin:8px 0 12px}
+.chip{background:#1d1d2a;border:1px solid var(--line);padding:5px 12px;border-radius:20px;font-size:13px;cursor:pointer;display:inline-block;margin:3px}
+.sinspoilers .card:not(.vista) .meta,.sinspoilers .card:not(.vista) .badge{filter:blur(7px)}
+.panel{background:#12121bd9;border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:14px}
+.moods{display:flex;flex-wrap:wrap;gap:16px}
+.moods label{font-size:12px;color:var(--mut);display:block}
+.moods input{accent-color:var(--red);padding:0;width:140px}
+#reproductor{display:none}
+.pl{display:flex;gap:14px;flex-wrap:wrap}
+.pl .v{flex:1 1 560px;position:relative}
+.pl iframe{width:100%;height:400px;border:0;border-radius:12px;background:#000}
+#fx{position:absolute;left:0;right:0;top:0;height:400px;pointer-events:none;overflow:hidden;z-index:5;border-radius:12px}
+.fl2{position:absolute;bottom:10px;font-size:46px;animation:up 2.5s forwards}
+#chat{flex:0 0 280px;display:flex;flex-direction:column;height:400px;background:#0d0d14;border:1px solid var(--line);border-radius:12px;padding:10px}
+#msgs{flex:1;overflow:auto;font-size:13px}
+#msgs p{margin:4px 0}
+.ov{display:none;position:fixed;inset:0;background:#000000d9;z-index:60;align-items:center;justify-content:center;padding:14px;overflow:auto}
+.mbx{background:#14141d;border:1px solid var(--line);border-radius:18px;padding:24px;width:min(860px,100%);max-height:94vh;overflow:auto;text-align:center;position:relative}
+.planes{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+.plan{flex:1 1 220px;background:#0d0d14;border:1px solid var(--line);border-radius:14px;padding:18px;text-align:left}
+.plan.dest{border-color:var(--red);box-shadow:0 0 30px #e5091455}
+.plan .pr{font-size:26px;font-weight:900;margin:6px 0}
+.plan li{color:#d1d5db;font-size:13px;margin:5px 0}
+.mbx input{display:block;margin:8px auto;width:min(300px,100%)}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#1f1f2b;border:1px solid var(--red);padding:12px 20px;border-radius:12px;z-index:99;display:none;max-width:92vw;word-break:break-all}
+#login{min-height:92vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px}
+#rt{font-size:12px;color:var(--mut)}#rt.on{color:#22c55e}#rt.off{color:#ef4444}
+#mando{display:none;text-align:center;padding:30px}
+#mando button{font-size:22px;margin:8px;min-width:120px;padding:22px}
+.fl{position:fixed;bottom:60px;font-size:54px;animation:up 2.5s forwards;z-index:90}
+@keyframes up{to{transform:translateY(-300px);opacity:0}}
+.ficha small{display:block;color:var(--mut);font-size:12px;margin:2px 0}
+.sp{font-size:12px;color:var(--mut);margin:6px 0 10px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;transition:filter .3s}
+.sinspoilers .sp{filter:blur(6px)}
+.hero{position:relative;height:300px;border-radius:16px;overflow:hidden;margin-bottom:6px;background:#000}
+.hero iframe{width:100%;height:100%;border:0;pointer-events:none;transform:scale(1.35)}
+.hero .t{position:absolute;left:0;right:0;bottom:0;padding:20px;background:linear-gradient(transparent,#000d)}
+#login input{display:block;width:100%;margin:8px 0}
+table{width:100%;border-collapse:collapse;font-size:13px;text-align:left}th,td{padding:8px;border-bottom:1px solid var(--line)}
+.est{font-size:30px;cursor:pointer;color:#6b7280}.est.on{color:#fbbf24}
+/* Nuevo: onboarding, filas, barras, afiche, footer */
+.gb{margin:5px;padding:12px 18px;font-size:15px}
+.gb.on{background:var(--red)!important;color:#fff!important;box-shadow:0 0 0 2px #fff4}
+.fila{display:flex;gap:12px;overflow-x:auto;padding:6px 2px 10px}
+.mini{flex:0 0 190px;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer;transition:.2s}
+.mini:hover{transform:translateY(-3px);border-color:#e5091488}
+.mini img{width:100%;height:100px;object-fit:cover;display:block}
+.mini div{padding:8px;font-size:12px}
+.vacio{color:var(--mut);font-size:13px;margin:4px 0}
+.br{display:flex;align-items:center;gap:8px;margin:7px 0;font-size:13px;text-align:left}
+.br span{flex:0 0 110px}.br b{flex:0 0 80px;text-align:right}
+.bt{flex:1;background:#ffffff14;border-radius:8px;height:18px;overflow:hidden}
+.bt i{display:block;height:100%;width:var(--w);border-radius:8px;animation:gr 1.1s ease-out}
+@keyframes gr{from{width:0}}
+.sug{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin:10px 0 16px}
+.sug>div{background:#0d0d14;border:1px solid var(--line);border-radius:12px;padding:10px;text-align:left;font-size:13px}
+.poster{position:relative;width:min(340px,100%);aspect-ratio:2/3;margin:12px auto;border-radius:12px;overflow:hidden;color:#fff;text-align:center;border:3px solid #fbbf24;background:#000;display:flex;flex-direction:column;justify-content:space-between;padding:18px}
+.poster .pbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.55}
+.poster .pbg2{position:absolute;inset:0;background:linear-gradient(#000c,#0000 35%,#000e)}
+.poster>*:not(.pbg):not(.pbg2){position:relative}
+.poster h1{font-size:40px;line-height:1;margin:0;text-transform:uppercase;text-shadow:0 4px 18px #000;font-weight:900;letter-spacing:1px}
+.sello{display:inline-block;border:3px solid #fbbf24;color:#fbbf24;border-radius:50%;width:74px;height:74px;line-height:1.05;padding-top:18px;font-weight:900;font-size:14px;transform:rotate(-12deg);background:#000a}
+footer{border-top:1px solid var(--line);margin-top:30px;padding:22px;text-align:center;color:var(--mut);font-size:13px}
+footer a{color:var(--mut);margin:0 12px;cursor:pointer;text-decoration:none}footer a:hover{color:#fff;text-decoration:underline}
+.txt{text-align:left;font-size:14px;line-height:1.6;color:#d1d5db}.txt h3{color:#fff;margin:16px 0 4px}
+.ia{display:flex;flex-direction:column;height:min(460px,60vh)}
+#iam{flex:1;overflow:auto;background:#0d0d14;border:1px solid var(--line);border-radius:12px;padding:10px;font-size:13px}
+.ia .b{margin:6px 0;padding:8px 10px;border-radius:10px;max-width:92%;line-height:1.5}
+.ia .u{background:#e5091433;margin-left:auto;text-align:right}.ia .a{background:#1d1d2a}
+.ia .a ul{margin:4px 0;padding-left:18px}
+body{transition:background .4s,color .4s}
+body.claro{--bg:#f4f5f9;--card:#fff;--line:#00000020;--mut:#5b6472;color:#111;background:radial-gradient(1100px 500px at 15% -10%,#e5091422,transparent),radial-gradient(900px 500px at 100% 0,#6d28d91f,transparent),#f4f5f9}
+body.claro input,body.claro select{background:#fff;color:#111}
+body.claro header{background:#ffffffcc}
+body.claro .panel,body.claro .mbx,body.claro #chat,body.claro .plan,body.claro .sug>div{background:#fff;color:#111}
+body.claro button:not(.red):not(.gold):not(.green){background:#e5e7eb;color:#111}
+body.claro #iam{background:#fff}body.claro .ia .a{background:#eef0f5}body.claro .chip{background:#eef0f5;color:#111}
+body.claro .plan li,body.claro .txt{color:#374151}body.claro .txt h3{color:#111}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <h1 class="logo" style="font-size:44px">STREAMFLIX</h1>
+  <div class="panel" style="width:340px;margin-top:20px">
+    <div class="bar" style="justify-content:center;margin-bottom:10px"><button id="ti" class="red" onclick="tabL(1)">Iniciar Sesión</button><button id="tr" onclick="tabL(2)">Crear Cuenta Nueva</button></div>
+    <div id="fi"><input id="lg" placeholder="Correo o usuario"><input id="lp" type="password" placeholder="Contraseña" onkeydown="if(event.key==='Enter')iniciarSesion()"><button class="red" style="width:100%" onclick="iniciarSesion()">Entrar</button></div>
+    <div id="fr" style="display:none"><input id="nn" placeholder="Nombre"><input id="ne" type="email" placeholder="Correo"><input id="np" type="password" placeholder="Contraseña (mínimo 6)" onkeydown="if(event.key==='Enter')crearUsuario()"><button class="gold" style="width:100%" onclick="crearUsuario()">Crear cuenta</button></div>
+    <p id="lm" style="color:#f87171;font-size:13px;min-height:16px"></p>
+  </div>
+</div>
+
+<div id="mando">
+  <h2>📱 Control remoto</h2><p id="mnom" style="color:var(--mut)"></p>
+  <div id="mctl">
+    <button class="red" onclick="enviar({a:'play'})">▶ Play</button><button onclick="enviar({a:'pausa'})">⏸ Pausa</button><br>
+    <button onclick="enviar({a:'ant'})">⏮ Anterior</button><button onclick="enviar({a:'sig'})">⏭ Siguiente</button><br>
+    <button onclick="enviar({a:'reac',e:'🔥'})">🔥</button><button onclick="enviar({a:'reac',e:'😂'})">😂</button><button onclick="enviar({a:'reac',e:'😱'})">😱</button><button onclick="enviar({a:'reac',e:'❤️'})">❤️</button>
+  </div>
+</div>
+
+<div id="app" style="display:none">
+<header>
+  <h1 class="logo" style="cursor:pointer" title="Ir al inicio" onclick="inicio()">STREAMFLIX</h1>
+  <div class="bar">
+    <input id="q" placeholder="Buscar película o género…" onkeyup="buscarRetraso(event)" style="width:230px">
+    <button class="red" onclick="guardarBusqueda()">Buscar</button>
+  </div>
+  <div class="bar">
+    <span id="rt">● Conectando…</span><span id="pn" style="font-size:14px"></span>
+    <button onclick="sorprender()">🎲 Sorpréndeme</button>
+    <button id="bsp" onclick="toggleSpoilers()">🙈 Sin spoilers</button>
+    <button onclick="verMando()">📱 Mando (Control Remoto)</button>
+    <button onclick="verFiesta()">👥 Watch Party</button>
+    <button onclick="estrenos(true)" title="Ver próximos estrenos">🎬 Estrenos</button>
+    <button id="badm" class="gold" style="display:none" onclick="panelProp()">⚙️ Panel Propietario</button>
+    <button onclick="abrirFeedback()">💬 Enviar Feedback / Calificar</button>
+    <button id="btema" onclick="tema(true)">☀️</button>
+    <button id="bvip" class="gold" onclick="abrirPlanes()">⚡ Hazte VIP</button>
+    <button class="salir" onclick="cerrarSesion()" title="Cerrar tu sesión">🚪 Cerrar sesión</button>
+  </div>
+</header>
+<main>
+  <div id="hist" class="panel" style="display:none;margin-top:0"><small style="color:var(--mut)">🔒 Lo más buscado por ti (solo en este navegador): </small><span id="lh"></span></div>
+
+  <div id="reproductor" class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <h3 id="tp" style="margin:0"></h3><button class="red" onclick="cerrarReproductor()">Cerrar ✕</button>
+    </div>
+    <div class="pl">
+      <div class="v">
+        <iframe id="player" allow="autoplay; fullscreen" allowfullscreen></iframe>
+        <div id="fx"></div>
+        <div class="bar" style="margin-top:10px"><span style="color:var(--mut);font-size:13px">Calidad:</span>
+          <button onclick="calidad(0)">Auto</button><button onclick="calidad(1)">720p HD</button><button onclick="calidad(2)">1080p Full HD</button><button onclick="calidad(3)">4K Ultra HD</button>
+          <button class="gold" onclick="invitar()">🔗 Invitar Amigos</button>
+          <button onclick="lista(peli&&peli.id)">❤️ Mi Lista</button>
+        </div>
+        <div class="bar" style="margin-top:10px">
+          <input id="et" placeholder="mm:ss" style="width:80px"><input id="en" placeholder="Nota (ej. Escena épica)" style="flex:1;min-width:160px">
+          <button class="gold" onclick="guardarEscena()">📍 Guardar escena</button>
+        </div>
+        <div id="esc" style="margin-top:6px"></div>
+        <div id="fp" class="ficha" style="margin-top:10px;text-align:left"></div>
+      </div>
+      <div id="chat"><b>💬 Watch Party</b><div id="msgs"></div>
+        <div class="bar" style="margin:6px 0;justify-content:center"><button onclick="reaccionar('🔥')">🔥</button><button onclick="reaccionar('😂')">😂</button><button onclick="reaccionar('😱')">😱</button><button onclick="reaccionar('❤️')">❤️</button></div>
+        <div class="bar"><input id="cm" placeholder="Escribe…" style="flex:1;min-width:0" onkeydown="if(event.key==='Enter')enviarMsg()"><button class="red" onclick="enviarMsg()">➤</button></div>
+        <button class="gold" style="margin-top:6px" onclick="invitar()">🔗 Invitar Amigos</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="hero"></div>
+  <div id="mis"></div>
+  <div class="panel"><b>🎚️ Mezclador de ánimo</b> <small style="color:var(--mut)">(0 oculta el género, 10 lo sube al inicio)</small><div id="moods" class="moods" style="margin-top:8px"></div></div>
+  <div id="sgus" style="display:none"><h2 id="tgus"></h2><div class="grid" id="catg"></div></div>
+  <h2 id="tcat">Recomendado para ti</h2>
+  <div class="grid" id="cat"></div>
+</main>
+<footer>
+  <div style="margin-bottom:10px"><a onclick="info('nos')">Nosotros</a><a onclick="info('pri')">Política de Privacidad</a><a onclick="info('ter')">Términos y Condiciones</a><a onclick="info('ayu')">Centro de Ayuda</a></div>
+  © 2026 StreamFlix AI · Proyecto académico SENATI
+</footer>
+</div>
+
+<div class="ov" id="ov"><div class="mbx" id="mb"></div></div>
+<div id="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const sb=supabase.createClient('https://netulymcloprsdwhezls.supabase.co','sb_publishable_cYzsMk_6-8QYFo2hEyHeqQ_BGV9dFdA');
+const QS=new URLSearchParams(location.search);
+const MANDO=QS.get('control')==='1';
+let PEND=QS.get('peli')?parseInt(QS.get('peli')):null;
+const PLANES={personal:{n:'Personal',p:19.90,r:1,f:['Calidad HD 720p','1 pantalla']},
+  pro:{n:'Pro',p:29.90,r:2,f:['Calidad Full HD 1080p','2 pantallas','Watch Party']},
+  plus:{n:'Plus 4K',p:39.90,r:3,f:['Calidad 4K Ultra HD','4 pantallas','Control remoto móvil','Watch Party','Contenido VIP']}};
+const COL=['#e50914','#2563eb','#16a34a','#f59e0b','#9333ea','#0891b2','#db2777','#65a30d'];
+const VQ=['','hd720','hd1080','hd2160'],VN=['Auto','720p HD','1080p Full HD','4K Ultra HD'];
+const GEN=['Fantasía','Aventura','Ciencia Ficción','Acción','Comedia'];
+const SUG=[
+ {t:'Big Buck Bunny',y:'aqz-KE-bpKQ',g:'Comedia',a:2008,c:8.0,d:'Sacha Goedegebure',s:'Un conejo gigante y bonachón se venga de tres roedores traviesos que arruinaron su día.'},
+ {t:'Elephants Dream',y:'TLkA0RELQ1g',g:'Ciencia Ficción',a:2006,c:8.0,d:'Bassam Kurdali',s:'Dos extraños exploran una máquina infinita y surrealista donde nada es lo que parece.'},
+ {t:'Hero',y:'pKmSdY56VtY',g:'Acción',a:2018,c:8.1,d:'Blender Studio',s:'Un joven héroe de animación 2D enfrenta una batalla llena de movimiento y energía.'},
+ {t:'Agent 327',y:'mN0zPOpADL4',g:'Acción',a:2017,c:8.2,d:'Colin Levy',s:'Un agente secreto investiga una misteriosa barbería con más secretos de los que parece.'}];
+let UID=null,usr=null,prem=false,plan=null,cat=[],todas={},mood={},spoil=false,peli=null,tmr=null,sond=null,onbCb=null,sel=[];
+let cU=null,cP=null,cR=null,cF=null,sugBusq=[],SOLS=[];
+const SOLP='📩 SOLICITUD DE PELÍCULA: ';
+const esSol=f=>String(f.comentario||'').startsWith(SOLP);
+
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nom=u=>u.nombre||(u.email?u.email.split('@')[0]:'Usuario');
+const admin=()=>usr?.rol==='admin';
+const rango=()=>admin()?3:(prem?(PLANES[plan]?.r||1):0);
+const bloq=p=>p.esVip&&!prem&&!admin();
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',3200)}
+function err(ctx,e){console.error('[StreamFlix] '+ctx+':',{mensaje:e?.message,codigo:e?.code,detalle:e?.details,pista:e?.hint})}
+function modal(h){$('mb').innerHTML='<button style="position:absolute;right:12px;top:12px;padding:6px 10px" onclick="cerrarModal()">✕</button>'+h;$('ov').style.display='flex'}
+function cerrarModal(){$('ov').style.display='none';clearInterval(tmr);if(onbCb){const f=onbCb;onbCb=null;f()}}
+const fmt=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
+
+/* ===== Sesión con contraseña (RPC en Supabase) ===== */
+let hid=null,est=0,ests=[],ei=0;
+function tabL(n){$('fi').style.display=n===1?'block':'none';$('fr').style.display=n===2?'block':'none';$('ti').className=n===1?'red':'';$('tr').className=n===2?'red':'';$('lm').textContent=''}
+async function iniciarSesion(){
+  const l=$('lg').value.trim(),p=$('lp').value;if(!l||!p){$('lm').textContent='Escribe tu correo/usuario y tu contraseña.';return}
+  const{data,error}=await sb.rpc('iniciar_sesion',{p_login:l,p_pass:p});
+  if(error){err('Iniciar sesión',error);$('lm').textContent='Error: '+error.message;return}
+  if(!data?.length){$('lm').textContent='Correo/usuario o contraseña incorrectos.';return}
+  $('lp').value='';entrar(data[0],false);
+}
+async function crearUsuario(){
+  const n=$('nn').value.trim(),e=$('ne').value.trim(),p=$('np').value;
+  if(!n||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)||p.length<6){$('lm').textContent='Completa nombre, un correo válido y una contraseña de 6+ caracteres.';return}
+  const{data,error}=await sb.rpc('crear_cuenta',{p_nombre:n,p_email:e,p_pass:p});
+  if(error){err('Crear cuenta',error);$('lm').textContent=error.code==='23505'?'Ese correo ya está registrado.':error.message;return}
+  $('np').value='';entrar(data[0],true);
+}
+function entrar(u,nuevo){
+  if(!u)return;usr=u;UID=u.id;prem=!!u.es_premium;plan=u.plan_actual||(prem?'personal':null);hid=null;
+  $('login').style.display='none';
+  if(MANDO){$('mando').style.display='block';$('mnom').textContent=nom(u);
+    if(rango()<3)$('mctl').innerHTML='<p>🔒 El Control Remoto es exclusivo del <b>Plan Plus 4K (S/ 39.90)</b>.<br>Mejora tu plan desde la computadora.</p>';
+    else conectarRemoto();return}
+  if(nuevo&&!localStorage.getItem('gustos_'+UID)){onboarding(iniciarApp);return}
+  iniciarApp();
+}
+function iniciarApp(){
+  $('app').style.display='block';$('pn').textContent='👤 '+nom(usr);$('badm').style.display=admin()?'inline-block':'none';$('q').value='';
+  pintarVip();mostrarHist();conectarRT();conectarRemoto();
+  cargar().then(()=>{if(PEND){const id=PEND;PEND=null;abrirPeli(id)}else if(!sessionStorage.getItem('estrenos_vistos'))estrenos(false)});
+}
+function cerrarSesion(){sessionStorage.removeItem('estrenos_vistos');desconectar();cerrarReproductor();onbCb=null;cerrarModal();UID=null;usr=null;prem=false;plan=null;hid=null;cat=[];todas={};
+  $('hero').innerHTML='';$('badm').style.display='none';$('app').style.display='none';$('login').style.display='flex'}
+function inicio(){cerrarReproductor();cerrarModal();$('q').value='';mood={};cargar();window.scrollTo(0,0)}
+function tema(t){let c=localStorage.getItem('tema')==='claro';if(t){c=!c;localStorage.setItem('tema',c?'claro':'oscuro')}document.body.classList.toggle('claro',c);const b=$('btema');if(b)b.textContent=c?'🌙':'☀️'}
+
+/* ===== Onboarding de gustos ===== */
+function onboarding(cb){sel=[];onbCb=cb;
+  modal(`<h2>🎯 ¿Qué géneros te gustan más?</h2><p style="color:var(--mut)">Elige uno o varios para personalizar tu catálogo y tus estrenos desde el primer segundo.</p><div>${GEN.map(g=>`<button class="gb" data-g="${g}" onclick="selGen(this)">${g}</button>`).join('')}</div><button class="red" style="margin-top:16px" onclick="guardarGustos()">Continuar</button>`)}
+function selGen(b){const g=b.dataset.g;sel=sel.includes(g)?sel.filter(x=>x!==g):[...sel,g];b.classList.toggle('on')}
+function guardarGustos(){localStorage.setItem('gustos_'+UID,JSON.stringify(sel));cerrarModal()}
+const gustos=()=>{try{return JSON.parse(localStorage.getItem('gustos_'+UID))||[]}catch(e){return[]}};
+const favs=()=>[...new Set([...gustos(),...topBusquedas()])].slice(0,5);
+
+/* ===== Tiempo real ===== */
+function ind(s,d){const e=$('rt');e.title=d||'';e.textContent=s==='ok'?'● Conectado en vivo':s==='w'?'● Conectando…':'● Sin conexión en vivo';e.className=s==='ok'?'on':s==='w'?'':'off'}
+function conectarRT(){
+  desconectar();ind('w');
+  const a=sb.channel('usuario-'+UID).on('postgres_changes',{event:'UPDATE',schema:'public',table:'usuarios',filter:`id=eq.${UID}`},p=>estadoVip(!!p.new.es_premium,p.new.plan_actual));
+  cU=a;a.subscribe((s,e)=>{if(cU!==a)return;
+    if(s==='SUBSCRIBED'){ind('ok');clearInterval(sond);sond=null}
+    else if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(s)){ind('off',e?.message);console.error('[StreamFlix] Realtime usuarios:',s,e);
+      if(!sond)sond=setInterval(async()=>{const{data}=await sb.from('usuarios').select('es_premium,plan_actual').eq('id',UID).maybeSingle();if(data)estadoVip(!!data.es_premium,data.plan_actual)},5000)}});
+  const b=sb.channel('peliculas-live').on('postgres_changes',{event:'*',schema:'public',table:'peliculas'},()=>{cargar();toast('🎬 El catálogo se actualizó')});
+  cP=b;b.subscribe((s,e)=>{if(cP===b&&['CHANNEL_ERROR','TIMED_OUT'].includes(s))console.error('[StreamFlix] Realtime peliculas:',s,e)});
+}
+function desconectar(){[cU,cP,cR,cF].forEach(c=>c&&sb.removeChannel(c));cU=cP=cR=cF=null;clearInterval(sond);sond=null}
+function pintarVip(){const b=$('bvip');if(prem){b.textContent='★ VIP '+(PLANES[plan]?.n||'');b.className='green'}else{b.textContent='⚡ Hazte VIP';b.className='gold'}}
+function estadoVip(p,pl){if(prem===p&&plan===(pl||plan))return;prem=p;plan=pl||(p?'personal':null);pintarVip();cargar();if(p)toast('★ ¡VIP activado!')}
+
+/* ===== Restricción por plan ===== */
+function mejorar(que){
+  if(!prem&&!admin()){toast('🔒 '+que+' requiere un plan de pago');abrirPlanes();return}
+  const p=PLANES.plus;
+  modal(`<h2>🔒 ${esc(que)} no está incluido en tu plan ${esc(PLANES[plan]?.n||'')}</h2><p style="color:var(--mut)">Mejora al <b>Plan Plus 4K</b> y desbloquea todo.</p>
+  <div class="plan dest" style="max-width:320px;margin:14px auto"><b>${p.n}</b><div class="pr">S/ ${p.p.toFixed(2)}<small style="font-size:13px;color:var(--mut)">/mes</small></div><ul style="padding-left:18px">${p.f.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+  <button class="red" onclick="metodo('plus')">⚡ Mejorar a Plus 4K · S/ 39.90</button> <button onclick="cerrarModal()">Ahora no</button>`)
+}
+
+/* ===== Catálogo ===== */
+async function cargar(){
+  if(!UID)return;
+  try{const r=await fetch(`/api/ia/recomendar?premium=${prem}&busqueda=${encodeURIComponent($('q').value)}&genero=${encodeURIComponent(favs().join(','))}&usuario=${UID}`);
+    if(!r.ok)throw new Error('HTTP '+r.status);cat=await r.json()}
+  catch(e){console.error('[StreamFlix] /api/ia/recomendar:',e);$('cat').innerHTML='<p style="color:var(--mut)">No se pudo cargar el catálogo.</p>';return}
+  cat.forEach(p=>todas[p.id]=p);
+  sugBusq=[];
+  if(!cat.length&&$('q').value.trim()){
+    try{const r2=await fetch(`/api/ia/recomendar?premium=${prem}&busqueda=&genero=${encodeURIComponent(favs().join(','))}&usuario=${UID}`);
+      if(r2.ok){sugBusq=(await r2.json()).filter(p=>!bloq(p)).slice(0,2);sugBusq.forEach(p=>todas[p.id]=p)}}catch(e){console.error('[StreamFlix] sugerencias:',e)}
+  }
+  pintarMoods();pintar();hero();
+}
+function pintarMoods(){
+  const g=[...new Set(cat.map(p=>p.genero))];
+  $('moods').innerHTML=g.map(x=>`<div><label>${esc(x)}</label><input type="range" min="0" max="10" value="${mood[x]??5}" data-g="${esc(x)}"></div>`).join('');
+  document.querySelectorAll('#moods input').forEach(i=>i.oninput=()=>{mood[i.dataset.g]=+i.value;pintar()});
+}
+const ficha=(p,full)=>`<div class="ficha"><small>📅 ${esc(p.anio||'—')} · 🌍 ${esc(p.pais||'—')}</small><small>🎬 ${esc(p.director||'—')}</small><p class="sp"${full?' style="-webkit-line-clamp:unset"':''}>${esc(p.sinopsis||'')}</p></div>`;
+const nz=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+function tarjeta(p,v,li){const b=bloq(p);return`<div class="card${v.includes(p.id)?' vista':''}" data-id="${p.id}" data-yt="${esc(p.youtubeId)}" data-img="${esc(p.portadaUrl)}" onmouseenter="trailer(this)" onmouseleave="portada(this)">
+  <div class="mb"><img src="${esc(p.portadaUrl)}" alt=""></div><div class="cb">
+  <div style="display:flex;justify-content:space-between"><b>${esc(p.titulo)}</b>${p.esVip?'<span class="badge">VIP</span>':''}</div>
+  <div class="meta">${esc(p.genero)} • ⭐ ${esc(p.calificacion)}</div>${ficha(p)}
+  <button class="${b?'':'red'}" style="width:100%" onclick="${b?'abrirPlanes()':`ver(${p.id})`}">${b?'🔒 Desbloquear con VIP':'▶ Ver Película'}</button>
+  <div class="bar" style="margin-top:8px"><button onclick="lista(${p.id})">${li.includes(p.id)?'❤️ En Mi Lista':'🤍 Mi Lista'}</button>${admin()?`<button class="gold" onclick="afiche(${p.id})">🎨 Crear Afiche</button>`:''}</div></div></div>`}
+function vacioBusqueda(t){
+  const v=vistas(),li=getLista();
+  $('sgus').style.display='none';$('tcat').style.display='none';
+  $('cat').innerHTML=`<div class="panel" style="grid-column:1/-1;text-align:center;margin:0"><h3 style="margin-top:0">🔍 «${esc(t)}» aún no está disponible</h3><p style="color:var(--mut)">No la encontramos en el catálogo de StreamFlix, pero puedes pedirla y la propietaria la verá en su panel para subirla.</p><button class="gold" onclick="solicitarPeli()">📩 Solicitar esta película</button>${sugBusq.length?`<h4 style="margin:22px 0 0">🤖 Mientras tanto, la IA te recomienda estas 2:</h4><div class="grid" style="text-align:left">${sugBusq.map(p=>tarjeta(p,v,li)).join('')}</div>`:''}</div>`;
+  pintarMis();
+}
+async function solicitarPeli(){
+  const t=$('q').value.trim().slice(0,80);if(!t||!UID)return;
+  const k='sol_'+UID,l=(()=>{try{return JSON.parse(localStorage.getItem(k))||[]}catch(e){return[]}})();
+  if(l.includes(nz(t))){toast('Ya solicitaste «'+t+'»: la propietaria la tiene en su lista');return}
+  const{error}=await sb.from('feedback').insert({usuario_id:UID,usuario_nombre:nom(usr),estrellas:5,comentario:SOLP+t});
+  if(error){err('Solicitar película',error);toast('No se pudo enviar la solicitud: '+error.message);return}
+  l.push(nz(t));localStorage.setItem(k,JSON.stringify(l));toast('📩 ¡Solicitud enviada! Te avisaremos cuando esté disponible')
+}
+function pintar(){
+  const qv=$('q').value.trim();
+  if(!cat.length&&qv){vacioBusqueda(qv);return}
+  const v=vistas(),g=gustos(),gz=g.map(nz),w=x=>mood[x]??5,li=getLista();
+  const l=cat.filter(p=>w(p.genero)>0).sort((a,b)=>w(b.genero)*(b.calificacion+(gz.includes(nz(b.genero))?2:0))-w(a.genero)*(a.calificacion+(gz.includes(nz(a.genero))?2:0)));
+  const fav=gz.length?l.filter(p=>gz.includes(nz(p.genero))):[],resto=gz.length?l.filter(p=>!gz.includes(nz(p.genero))):l;
+  if(gz.length){
+    $('sgus').style.display='block';$('tgus').textContent='🎯 Seleccionadas para tus gustos ('+g.join(', ')+')';
+    $('catg').innerHTML=fav.map(p=>tarjeta(p,v,li)).join('')||'<p class="vacio">Aún no hay películas de tus géneros; mira el resto del catálogo mientras agregamos más.</p>';
+    $('tcat').textContent='🎬 Explorar todo el catálogo';$('tcat').style.display=resto.length?'':'none';
+  }else{$('sgus').style.display='none';$('tcat').textContent='Recomendado para ti';$('tcat').style.display=''}
+  $('cat').innerHTML=resto.map(p=>tarjeta(p,v,li)).join('')||(gz.length?'':'<p style="color:var(--mut)">Sin resultados.</p>');
+  pintarMis();
+}
+function hero(){
+  const p=cat[0],h=$('hero');if(peli)return;if(!p){h.innerHTML='';hid=null;return}
+  const k=p.id+':'+prem;if(hid===k)return;hid=k;const b=bloq(p),y=encodeURIComponent(p.youtubeId);
+  h.innerHTML=`<div class="hero"><iframe src="https://www.youtube.com/embed/${y}?autoplay=1&mute=1&controls=0&modestbranding=1&rel=0&playsinline=1&loop=1&playlist=${y}" allow="autoplay"></iframe><div class="t"><small style="color:#fbbf24">⭐ DESTACADO PARA TI</small><h2 style="margin:4px 0;color:#fff">${esc(p.titulo)}</h2><small style="color:#ddd">${esc(p.genero)} · ${esc(p.anio||'')} · ${esc(p.pais||'')}</small><div style="margin-top:8px"><button class="red" onclick="${b?'abrirPlanes()':`ver(${p.id})`}">${b?'🔒 Desbloquear con VIP':'▶ Ver ahora'}</button></div></div></div>`;
+}
+function trailer(c){c.querySelector('.mb').innerHTML=`<iframe src="https://www.youtube.com/embed/${encodeURIComponent(c.dataset.yt)}?autoplay=1&mute=1&controls=0&modestbranding=1&rel=0&playsinline=1&disablekb=1&fs=0" allow="autoplay"></iframe>`}
+function portada(c){c.querySelector('.mb').innerHTML=`<img src="${esc(c.dataset.img)}" alt="">`}
+const vistas=()=>{try{return JSON.parse(localStorage.getItem('vistas_'+UID))||[]}catch(e){return[]}};
+function toggleSpoilers(){spoil=!spoil;document.body.classList.toggle('sinspoilers',spoil);$('bsp').className=spoil?'green':'';toast(spoil?'🙈 Modo sin spoilers activado':'Modo sin spoilers desactivado')}
+function sorprender(){
+  const ok=cat.filter(p=>!bloq(p));if(!ok.length){toast('No hay películas disponibles');return}
+  const t=topBusquedas(),pref=ok.filter(p=>t.some(x=>p.genero.toLowerCase().includes(x)||p.titulo.toLowerCase().includes(x)));
+  const l=pref.length?pref:ok;ver(l[Math.floor(Math.random()*l.length)].id);toast('🎲 Elegida para ti')
+}
+
+/* ===== Mi Lista y Mis Escenas Guardadas ===== */
+const getLista=()=>{try{return JSON.parse(localStorage.getItem('lista_'+UID))||[]}catch(e){return[]}};
+function lista(id){if(!id)return;let l=getLista();if(l.includes(id)){l=l.filter(x=>x!==id);toast('Quitada de Mi Lista')}else{l.push(id);toast('❤️ Agregada a Mi Lista')}
+  localStorage.setItem('lista_'+UID,JSON.stringify(l));pintar()}
+function todasEsc(){const r=[],pre='esc_'+UID+'_';
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(pre)){const id=parseInt(k.slice(pre.length));try{(JSON.parse(localStorage.getItem(k))||[]).forEach(e=>r.push({id,t:e.t,n:e.n}))}catch(e){}}}
+  return r}
+function pintarMis(){
+  if(!$('mis')||!UID)return;
+  const es=todasEsc(),li=getLista();
+  const img=id=>todas[id]?`<img src="${esc(todas[id].portadaUrl)}" alt="">`:'<div style="height:100px;background:#000"></div>';
+  const tit=id=>todas[id]?esc(todas[id].titulo):'Película #'+id;
+  $('mis').innerHTML=`<h2>⭐ Mis Escenas Guardadas</h2><div class="fila">${es.map(e=>`<div class="mini" onclick="abrirPeli(${e.id},${e.t})">${img(e.id)}<div><b>${tit(e.id)}</b><br>${fmt(e.t)} - ${esc(e.n)}</div></div>`).join('')||'<p class="vacio">Aún no guardaste escenas. Mientras ves una película, escribe mm:ss y una nota, y pulsa «Guardar escena».</p>'}</div>
+  <h2>❤️ Mi Lista</h2><div class="fila">${li.map(id=>`<div class="mini" onclick="abrirPeli(${id})">${img(id)}<div><b>${tit(id)}</b></div></div>`).join('')||'<p class="vacio">Tu lista está vacía. Usa «🤍 Mi Lista» en cualquier película.</p>'}</div>`;
+}
+async function abrirPeli(id,t){
+  if(!todas[id]){
+    const{data}=await sb.from('peliculas').select('*').eq('id',id).maybeSingle();
+    if(!data){toast('Esa película ya no está disponible');return}
+    todas[id]={id:data.id,titulo:data.titulo,genero:data.genero,calificacion:data.calificacion,youtubeId:data.youtube_id,portadaUrl:data.portada_url,esVip:!!data.es_vip,anio:data.anio,pais:data.pais,director:data.director,sinopsis:data.sinopsis};
+  }
+  ver(id,t||0);
+}
+
+/* ===== Reproductor, calidad, escenas, chat ===== */
+function src(start,q){return`https://www.youtube.com/embed/${encodeURIComponent(peli.youtubeId)}?autoplay=1&controls=1&modestbranding=1&rel=0&playsinline=1&enablejsapi=1${start?'&start='+start:''}${q?'&vq='+q:''}`}
+function ver(id,start){
+  const p=todas[id];if(!p)return;
+  if(bloq(p)){abrirPlanes();return}
+  peli=p;cerrarModal();$('hero').innerHTML='';hid=null;
+  $('reproductor').style.display='block';$('tp').textContent='Reproduciendo: '+p.titulo;$('player').src=src(start||0);
+  $('fp').innerHTML=ficha(p,true);sb.from('visualizaciones').insert({usuario_id:UID,pelicula_id:id}).then(()=>{});const v=vistas();if(!v.includes(id)){v.push(id);localStorage.setItem('vistas_'+UID,JSON.stringify(v))}
+  $('msgs').innerHTML='';pintarEsc();unirFiesta();window.scrollTo(0,0)
+}
+function cerrarReproductor(){$('reproductor').style.display='none';$('player').src='';peli=null;if(cF){sb.removeChannel(cF);cF=null}$('fx').innerHTML='';if(UID){pintar();hero()}}
+function calidad(i){
+  if(!peli)return;
+  if(rango()<i){if(!prem&&!admin()){toast('🔒 Esa calidad requiere un plan');abrirPlanes()}else mejorar('Calidad '+VN[i]);return}
+  $('player').src=src(0,VQ[i]);toast('✅ Calidad aplicada: '+VN[i])
+}
+const key=()=>`esc_${UID}_${peli?.id}`;
+const getEsc=()=>{try{return JSON.parse(localStorage.getItem(key()))||[]}catch(e){return[]}};
+function guardarEscena(){
+  const m=/^(\d+):([0-5]?\d)$/.exec($('et').value.trim());if(!m||!peli){toast('Escribe el tiempo como mm:ss');return}
+  const l=getEsc();l.push({t:+m[1]*60+ +m[2],n:$('en').value.trim()||'Escena favorita'});l.sort((a,b)=>a.t-b.t);
+  localStorage.setItem(key(),JSON.stringify(l));$('et').value='';$('en').value='';pintarEsc();pintarMis()
+}
+function pintarEsc(){
+  $('esc').innerHTML=getEsc().map((e,i)=>`<span class="chip" onclick="$('player').src=src(${e.t})">▶ ${fmt(e.t)} - ${esc(e.n)} <b onclick="event.stopPropagation();quitarEsc(${i})">✕</b></span>`).join('')
+}
+function quitarEsc(i){const l=getEsc();l.splice(i,1);localStorage.setItem(key(),JSON.stringify(l));pintarEsc();pintarMis()}
+
+/* ===== Watch Party (Plan Pro o superior) ===== */
+function unirFiesta(){
+  if(cF){sb.removeChannel(cF);cF=null}
+  if(rango()<2){$('msgs').innerHTML='<p>🔒 El Watch Party requiere <b>Plan Pro</b> o superior.</p><button class="gold" onclick="mejorar(\'👥 Watch Party\')">Mejorar a Plus 4K</button>';return}
+  cF=sb.channel('fiesta-'+peli.id).on('broadcast',{event:'msg'},({payload})=>msg(payload.n,payload.t)).on('broadcast',{event:'reac'},({payload})=>flotar(payload.e)).subscribe();
+  msg('🎬','Sala abierta: pulsa «🔗 Invitar Amigos» para ver "'+peli.titulo+'" juntos')
+}
+function msg(n,t){const m=$('msgs');m.innerHTML+=`<p><b>${esc(n)}:</b> ${esc(t)}</p>`;m.scrollTop=m.scrollHeight}
+function enviarMsg(){if(rango()<2){mejorar('👥 Watch Party');return}const t=$('cm').value.trim();if(!t||!cF)return;cF.send({type:'broadcast',event:'msg',payload:{n:nom(usr),t}});msg(nom(usr),t);$('cm').value=''}
+function verFiesta(){
+  if(rango()<2){mejorar('👥 Watch Party');return}
+  if(!peli){toast('Abre una película para iniciar tu sala de Watch Party');return}
+  $('chat').scrollIntoView({behavior:'smooth'});invitar()
+}
+function invitar(){
+  if(!peli)return;
+  if(rango()<2){mejorar('👥 Watch Party');return}
+  const u=window.location.origin+'?peli='+peli.id+'&sala=Party';
+  const ok=()=>toast('🔗 Enlace copiado: '+u);
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(u).then(ok).catch(()=>toast('Copia este enlace: '+u));
+  else{const a=document.createElement('textarea');a.value=u;document.body.appendChild(a);a.select();try{document.execCommand('copy');ok()}catch(e){toast('Copia este enlace: '+u)}a.remove()}
+}
+function flotar(e){
+  const s=document.createElement('div');s.className=peli?'fl2':'fl';s.textContent=e;s.style.left=(8+Math.random()*80)+'%';
+  (peli?$('fx'):document.body).appendChild(s);setTimeout(()=>s.remove(),2600)
+}
+function reaccionar(e){
+  if(rango()<2){mejorar('👥 Watch Party');return}
+  flotar(e);cF&&cF.send({type:'broadcast',event:'reac',payload:{e}})
+}
+
+/* ===== Control remoto (Plan Plus 4K) ===== */
+function conectarRemoto(){
+  if(cR)sb.removeChannel(cR);
+  cR=sb.channel('remoto-'+UID).on('broadcast',{event:'cmd'},({payload})=>comando(payload)).subscribe();
+}
+function enviar(p){cR&&cR.send({type:'broadcast',event:'cmd',payload:p});toast('📡 Enviado')}
+function yt(f){$('player').contentWindow.postMessage(JSON.stringify({event:'command',func:f,args:[]}),'*')}
+function comando(p){
+  if(p.a==='play'&&peli)yt('playVideo');
+  else if(p.a==='pausa'&&peli)yt('pauseVideo');
+  else if(p.a==='sig'||p.a==='ant'){const l=cat.filter(x=>!bloq(x)),i=l.findIndex(x=>x.id===peli?.id),n=l[(i+(p.a==='sig'?1:-1)+l.length)%l.length];if(n)ver(n.id)}
+  else if(p.a==='reac')flotar(p.e)
+}
+function verMando(){
+  if(rango()<3){mejorar('📱 Control Remoto');return}
+  const u=location.origin+'/?control=1';
+  modal(`<h2>📱 Convierte tu celular en control remoto</h2><img alt="QR" src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(u)}"><p style="color:var(--mut)">Escanea, elige tu mismo perfil y controla la película desde el celular.<br>${esc(u)}</p>`)
+}
+
+/* ===== Planes y pago ===== */
+function abrirPlanes(){
+  modal(`<h2>Elige tu plan</h2><div class="planes">${Object.entries(PLANES).map(([k,p])=>`<div class="plan${k==='pro'?' dest':''}"><b>${p.n}</b><div class="pr">S/ ${p.p.toFixed(2)}<small style="font-size:13px;color:var(--mut)">/mes</small></div><ul style="padding-left:18px">${p.f.map(x=>`<li>${x}</li>`).join('')}</ul><button class="red" style="width:100%" onclick="metodo('${k}')">Elegir ${p.n}</button></div>`).join('')}</div>`)
+}
+function metodo(k){const p=PLANES[k];
+  modal(`<h2>Plan ${p.n} · S/ ${p.p.toFixed(2)}/mes</h2><p style="color:var(--mut)">¿Cómo quieres pagar?</p><button class="gold" style="width:260px;margin:6px" onclick="pagoQR('${k}')">📱 Yape / Plin</button><br><button class="red" style="width:260px;margin:6px" onclick="pagoTarjeta('${k}')">💳 Tarjeta de crédito / débito</button><br><button onclick="abrirPlanes()">← Volver</button>`)
+}
+function pagoQR(k){const p=PLANES[k];let s=300;
+  modal(`<h2>Escanea con Yape / Plin</h2><img alt="QR" src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent('StreamFlix-Pago-'+p.n+'-S/'+p.p.toFixed(2)+'-'+Date.now())}"><h3>S/ ${p.p.toFixed(2)}</h3><p id="tm" style="color:var(--mut)">El código vence en 05:00</p><button class="green" onclick="pagar('${k}','Yape / Plin QR')">✅ Confirmar Pago Escaneado</button>`);
+  tmr=setInterval(()=>{s--;const e=$('tm');if(!e||s<0){clearInterval(tmr);if(e){e.textContent='Código vencido: vuelve a elegir el plan'}return}e.textContent='El código vence en '+fmt(s)},1000)
+}
+function pagoTarjeta(k){const p=PLANES[k];
+  modal(`<h2>Pago con tarjeta · S/ ${p.p.toFixed(2)}</h2><div style="background:linear-gradient(135deg,#e50914,#4c1d95);border-radius:14px;padding:16px;width:min(320px,100%);margin:10px auto;text-align:left;color:#fff"><small>STREAMFLIX</small><div id="cn" style="font-size:20px;letter-spacing:3px;margin:14px 0">•••• •••• •••• ••••</div><small>Válida hasta MM/AA</small></div>
+  <input id="tn" inputmode="numeric" maxlength="19" placeholder="Número de tarjeta" oninput="this.value=this.value.replace(/\\D/g,'').replace(/(.{4})/g,'$1 ').trim();$('cn').textContent=this.value||'•••• •••• •••• ••••'"><input id="tf" maxlength="5" placeholder="MM/AA"><input id="tc" maxlength="3" inputmode="numeric" placeholder="CVV">
+  <button class="red" onclick="payTarjeta('${k}')">💳 Pagar Ahora</button>`)
+}
+function payTarjeta(k){const n=$('tn').value.replace(/\D/g,'');if(n.length<12||!/^\d\d\/\d\d$/.test($('tf').value)||$('tc').value.length<3){toast('Revisa los datos de la tarjeta');return}pagar(k,'Tarjeta **** '+n.slice(-4))}
+async function pagar(k,m){
+  const{data,error}=await sb.from('usuarios').update({es_premium:true,plan_actual:k,metodo_pago_simulado:m}).eq('id',UID).select('id');
+  if(error){err('Guardar pago',error);toast('No se pudo guardar el pago: '+error.message);return}
+  if(!data?.length){console.error('[StreamFlix] UPDATE sin filas: RLS sin política UPDATE o id inexistente',UID);toast('Supabase no guardó el pago (ver consola)');return}
+  cerrarModal();estadoVip(true,k);toast('🎉 ¡Plan '+PLANES[k].n+' activado!')
+}
+
+/* ===== Panel Propietario (solo rol admin) ===== */
+function panelProp(){
+  if(!admin()){toast('Acceso solo para la propietaria');return}
+  modal('<h2>⚙️ Panel Propietario</h2><div class="bar" style="justify-content:center;margin-bottom:12px"><button id="t1" onclick="tabP(1)">Agregar Película</button><button id="t2" onclick="tabP(2)">Mejores Clientes y Feedback</button><button id="t3" onclick="tabP(3)">🎨 Afiches</button><button id="t4" onclick="tabP(4)">🤖 Asistente IA Negocio</button></div><div id="tc" style="text-align:left"></div>');tabP(1)
+}
+function formPeli(){return`<h3>Agregar película manualmente</h3><input id="at" placeholder="Título"><input id="ag" placeholder="Género"><input id="aa" type="number" placeholder="Año"><input id="ap" placeholder="País / Estudio"><input id="ad" placeholder="Reparto / Director"><input id="as" placeholder="Sinopsis"><input id="ac" type="number" step="0.1" min="0" max="10" placeholder="Calificación (≥ 8.0 para aparecer en recomendados)"><input id="ay" placeholder="ID o URL completa de YouTube"><input id="ai" placeholder="URL de portada (opcional)"><label style="display:block;margin:8px;text-align:center"><input type="checkbox" id="av" style="display:inline;width:auto"> ¿Es VIP?</label><div style="text-align:center"><button class="red" onclick="guardarPeli()">Guardar película</button></div>`}
+function sugerencias(){
+  const ya=new Set(Object.values(todas).map(p=>p.youtubeId));
+  return`<h3>🤖 Sugerencias de la IA: películas libres de Blender Studio</h3><p style="color:var(--mut);font-size:13px;margin:0">Cortometrajes reales y gratuitos, listos para publicar en 1 clic.</p><div class="sug">${SUG.map((s,i)=>`<div><img src="https://img.youtube.com/vi/${s.y}/hqdefault.jpg" alt="" style="width:100%;height:90px;object-fit:cover;border-radius:8px"><b>${esc(s.t)}</b><br><small style="color:var(--mut)">${esc(s.g)} · ${s.a} · ⭐ ${s.c}</small><br>${ya.has(s.y)?'<small>✅ Ya publicada</small>':`<button class="gold" style="width:100%;margin-top:6px" onclick="publicarSug(${i},this)">🚀 Publicar en 1 clic</button>`}</div>`).join('')}</div>`
+}
+async function insertar(o){
+  const{data:u}=await sb.from('peliculas').select('id').order('id',{ascending:false}).limit(1);
+  return sb.from('peliculas').insert({id:(u?.[0]?.id||0)+1,relacionadas:[],...o})
+}
+async function publicarSug(i,b){
+  if(!admin())return;const s=SUG[i];b.disabled=true;
+  const{error}=await insertar({titulo:s.t,genero:s.g,calificacion:s.c,youtube_id:s.y,portada_url:`https://img.youtube.com/vi/${s.y}/hqdefault.jpg`,es_vip:false,anio:s.a,pais:'Países Bajos - Blender Studio',director:s.d,sinopsis:s.s});
+  if(error){err('Publicar sugerencia',error);b.disabled=false;toast('No se pudo publicar: '+error.message);return}
+  b.outerHTML='<small>✅ Publicada</small>';toast('✅ "'+s.t+'" publicada en vivo');cargar()
+}
+function barras(t,datos,f){const m=Math.max(...datos.map(d=>d[1]),1);
+  return`<h4 style="margin:14px 0 4px">${t}</h4>`+(datos.map(([n,v],i)=>`<div class="br"><span>${esc(n)}</span><div class="bt"><i style="--w:${(v/m*100).toFixed(1)}%;background:${COL[i%COL.length]}"></i></div><b>${f(v)}</b></div>`).join('')||'<p class="vacio">Sin datos todavía.</p>')}
+async function tabP(n){
+  ['t1','t2','t3','t4'].forEach((x,i)=>$(x).className=n===i+1?'red':'');
+  if(n===4){chatIA();return}
+  if(n===1){$('tc').innerHTML=sugerencias()+formPeli();return}
+  if(n===3){$('tc').innerHTML='<h3>🎨 Crear afiche promocional</h3>'+(Object.values(todas).map(p=>`<div class="bar" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span>${esc(p.titulo)} <small style="color:var(--mut)">${esc(p.genero)}</small></span><button class="gold" onclick="afiche(${p.id})">🎨 Crear Afiche</button></div>`).join('')||'<p class="vacio">No hay películas cargadas.</p>');return}
+  $('tc').textContent='Cargando…';
+  const r=await Promise.all([sb.from('usuarios').select('id,nombre,email,plan_actual').eq('es_premium',true),sb.from('visualizaciones').select('usuario_id,pelicula_id'),sb.from('feedback').select('*').order('creado',{ascending:false}).limit(80),sb.from('peliculas').select('id,genero')]);
+  r.forEach(x=>x.error&&err('Panel propietario',x.error));
+  const v={},vu={},gen={},pu={};
+  (r[3].data||[]).forEach(x=>gen[x.id]=x.genero);
+  (r[1].data||[]).forEach(x=>{v[x.usuario_id]=(v[x.usuario_id]||0)+1;(vu[x.usuario_id]=vu[x.usuario_id]||[]).push(gen[x.pelicula_id]||'Otro')});
+  const us=(r[0].data||[]).map(u=>({...u,v:v[u.id]||0})).sort((a,b)=>b.v-a.v),todosFb=r[2].data||[],fb=todosFb.filter(f=>!esSol(f));
+  const gs={};todosFb.filter(esSol).forEach(f=>{const t=f.comentario.slice(SOLP.length).trim(),k=nz(t);(gs[k]=gs[k]||{t,n:0,u:new Set()});gs[k].n++;gs[k].u.add(f.usuario_nombre||'Usuario')});
+  SOLS=Object.values(gs).sort((a,b)=>b.n-a.n);
+  const ip={Personal:0,Pro:0,'Plus 4K':0},ig={};
+  us.forEach(u=>{const P=PLANES[u.plan_actual];pu[u.id]=P?P.p:0;if(P)ip[P.n]+=P.p});
+  Object.entries(vu).forEach(([id,l])=>{const pr=pu[id]||0;if(pr)l.forEach(g=>ig[g]=(ig[g]||0)+pr/l.length)});
+  const pr=fb.length?(fb.reduce((a,f)=>a+f.estrellas,0)/fb.length).toFixed(1):'—',sol=x=>'S/ '+x.toFixed(2);
+  $('tc').innerHTML=barras('💰 Ingresos mensuales por plan',Object.entries(ip),sol)+barras('🎬 Géneros más rentables (ingreso repartido según lo visto)',Object.entries(ig).sort((a,b)=>b[1]-a[1]).slice(0,6),sol)
+  +`<h3>Clientes VIP activos (${us.length})</h3><table><tr><th>Cliente</th><th>Correo</th><th>Plan</th><th>Películas vistas</th></tr>${us.map(u=>`<tr><td>${esc(nom(u))}</td><td>${esc(u.email||'')}</td><td>${esc(PLANES[u.plan_actual]?.n||u.plan_actual||'—')}</td><td>${u.v}</td></tr>`).join('')}</table><h3>📩 Películas solicitadas por clientes (${SOLS.length})</h3>${SOLS.map((x,i)=>`<p>📩 <b>${esc(x.t)}</b> · ${x.n} solicitud(es) <small style="color:var(--mut)">(${esc([...x.u].join(', '))})</small> <button class="gold" style="padding:4px 8px" onclick="pedirSub(${i})">➕ Agregar</button></p>`).join('')||'<p class="vacio">Aún no hay solicitudes.</p>'}<h3>Feedback (promedio ⭐ ${pr})</h3>${fb.map(f=>`<p>${'★'.repeat(f.estrellas)} <b>${esc(f.usuario_nombre)}</b>: ${esc(f.comentario||'')}</p>`).join('')||'<p>Aún no hay comentarios.</p>'}`
+}
+function pedirSub(i){tabP(1);const e=$('at');if(e&&SOLS[i])e.value=SOLS[i].t}
+async function guardarPeli(){
+  if(!admin())return;
+  const t=$('at').value.trim(),g=$('ag').value.trim(),c=parseFloat($('ac').value),r=$('ay').value.trim();
+  const m=/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/.exec(r),y=m?m[1]:r;
+  if(!t||!g||isNaN(c)||!/^[\w-]{11}$/.test(y)){toast('Completa título, género, calificación y un ID/URL de YouTube válido');return}
+  const{error}=await insertar({titulo:t,genero:g,calificacion:c,youtube_id:y,portada_url:$('ai').value.trim()||`https://img.youtube.com/vi/${y}/hqdefault.jpg`,es_vip:$('av').checked,anio:parseInt($('aa').value)||null,pais:$('ap').value.trim(),director:$('ad').value.trim(),sinopsis:$('as').value.trim()});
+  if(error){err('Insertar película',error);toast('No se pudo guardar: '+error.message);return}
+  cerrarModal();toast('✅ Película agregada: aparece en vivo para todos');cargar()
+}
+
+
+/* ===== Asistente IA Negocio (analiza datos reales de Supabase) ===== */
+const IAQ=['¿Qué películas debo subir ahora?','¿Cuál es mi plan más rentable?','¿Qué género piden más los clientes VIP?','¿Cómo va el feedback?'];
+function chatIA(){
+  $('tc').innerHTML=`<div class="ia"><div id="iam"></div><div class="bar" style="margin:8px 0">${IAQ.map((q,i)=>`<button class="chip" style="border:0" onclick="preguntarIA(IAQ[${i}])">${q}</button>`).join('')}</div><div class="bar"><input id="iai" placeholder="Pregúntale a tu asistente…" style="flex:1;min-width:0;margin:0;width:auto" onkeydown="if(event.key==='Enter')preguntarIA()"><button class="red" onclick="preguntarIA()">➤</button></div></div>`;
+  iaMsg('a','👋 Soy tu asistente de negocio. Analizo en tiempo real tus <b>usuarios</b>, <b>películas</b>, <b>feedback</b> y <b>visualizaciones</b> en Supabase. Elige una pregunta rápida o escribe la tuya.')
+}
+function iaMsg(t,h){const m=$('iam');if(!m)return;m.innerHTML+=`<div class="b ${t}">${h}</div>`;m.scrollTop=m.scrollHeight}
+async function datosNegocio(){
+  const r=await Promise.all([sb.from('usuarios').select('id,nombre,es_premium,plan_actual'),sb.from('peliculas').select('id,titulo,genero,calificacion,youtube_id,es_vip'),sb.from('feedback').select('estrellas,comentario'),sb.from('visualizaciones').select('usuario_id,pelicula_id')]);
+  r.forEach(x=>x.error&&err('Asistente IA',x.error));
+  const us=r[0].data||[],pel=r[1].data||[],fb=(r[2].data||[]).filter(f=>!esSol(f)),vis=r[3].data||[];
+  const gen={};pel.forEach(p=>gen[p.id]=p.genero);
+  const vip=new Set(us.filter(u=>u.es_premium).map(u=>u.id));
+  const ing={Personal:{n:0,s:0},Pro:{n:0,s:0},'Plus 4K':{n:0,s:0}},vg={},vv={},cg={};
+  us.forEach(u=>{const P=PLANES[u.plan_actual];if(u.es_premium&&P){ing[P.n].n++;ing[P.n].s+=P.p}});
+  vis.forEach(v=>{const g=gen[v.pelicula_id]||'Otro';vg[g]=(vg[g]||0)+1;if(vip.has(v.usuario_id))vv[g]=(vv[g]||0)+1});
+  pel.forEach(p=>cg[p.genero]=(cg[p.genero]||0)+1);
+  const prom=fb.length?fb.reduce((a,f)=>a+f.estrellas,0)/fb.length:null;
+  return{us,pel,fb,vis,ing,vg,vv,cg,prom,nvip:vip.size,total:Object.values(ing).reduce((a,x)=>a+x.s,0)};
+}
+const ordenar=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]);
+const fmtIA=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');
+async function preguntarIA(q){
+  const i=$('iai');q=(q||(i?i.value:'')).trim();if(!q)return;if(i)i.value='';
+  iaMsg('u',esc(q));iaMsg('a','⏳ Analizando datos en vivo…');
+  let d;try{d=await datosNegocio()}catch(e){$('iam').lastChild.innerHTML='No pude leer Supabase: '+esc(e.message);return}
+  const gt=ordenar(d.vg).find(x=>x[0]!=='Otro');
+  const body={pregunta:q,totalUsuarios:d.us.length,usuariosVip:d.nvip,ingresosTotales:d.total,generoTop:gt?gt[0]:'',totalPeliculas:d.pel.length,promedioEstrellas:d.prom||0,
+    clientesPersonal:d.ing.Personal.n,clientesPro:d.ing.Pro.n,clientesPlus:d.ing['Plus 4K'].n,totalVisualizaciones:d.vis.length,totalFeedback:d.fb.length,
+    generosCatalogo:d.cg,vistasPorGenero:d.vg,vistasVip:d.vv};
+  let h;
+  try{const r=await fetch('/api/ia/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();h=fmtIA(j.respuesta)+(j.publicar?recomendarIA(d):'')}
+  catch(e){console.error('[StreamFlix] /api/ia/chat:',e);h='⚠️ No pude conectar con el motor Java ('+esc(e.message)+'). Respuesta básica:'+responderIA(q.toLowerCase(),d)}
+  $('iam').lastChild.remove();iaMsg('a',h)
+}
+function recomendarIA(d){
+  const ya=new Set(d.pel.map(p=>p.youtube_id)),demanda={};
+  Object.keys(d.vg).forEach(g=>demanda[g]=(d.vv[g]||0)*2+d.vg[g]);
+  const sc=g=>(demanda[g]||0)/((d.cg[g]||0)+1);
+  const c=SUG.map((s,i)=>({s,i})).filter(x=>!ya.has(x.s.y)).sort((a,b)=>sc(b.s.g)-sc(a.s.g));
+  if(!c.length)return'<p>✅ Ya publicaste las 4 sugerencias de Blender Studio. Para crecer más, agrega títulos de los géneros más vistos desde la pestaña «Agregar Película».</p>';
+  return'<p>📈 Según lo que más ven tus clientes (los VIP pesan doble) y los géneros con pocos títulos, publica primero:</p><ul>'+c.map(x=>{const g=x.s.g;return`<li><b>${esc(x.s.t)}</b> (${esc(g)}, ⭐ ${x.s.c}): ${d.vg[g]||0} vistas de ${esc(g)} con ${d.cg[g]||0} título(s) en catálogo. <button class="gold" style="padding:4px 8px" onclick="publicarSug(${x.i},this)">🚀 Publicar en 1 clic</button></li>`}).join('')+'</ul>'
+}
+function responderIA(q,d){
+  const sol=x=>'S/ '+x.toFixed(2);
+  if(/sub|public|pel[ií]cula|t[ií]tulo|agreg|nuev/.test(q))return recomendarIA(d);
+  if(/plan|rentab|ingres|gan|vend/.test(q)){
+    const l=Object.entries(d.ing).sort((a,b)=>b[1].s-a[1].s);
+    if(!d.nvip)return'Todavía no hay clientes con plan activo. Prueba promocionando el Plan Pro (S/ 29.90), que incluye Watch Party.';
+    const m=l[0],sin=l.filter(x=>!x[1].n).map(x=>x[0]);
+    return`<p>💰 Ingreso mensual actual: <b>${sol(d.total)}</b> con ${d.nvip} clientes VIP.</p><ul>${l.map(([n,x])=>`<li>${n}: ${x.n} cliente(s) → ${sol(x.s)}</li>`).join('')}</ul><p>Tu plan más rentable es <b>${m[0]}</b>.${sin.length?' Aún nadie contrata '+sin.join(' ni ')+': ofrécelo con una promoción de lanzamiento.':''}</p>`}
+  if(/g[eé]nero|piden|ver|vist|popular/.test(q)){
+    const v=ordenar(d.vv),g=ordenar(d.vg);
+    if(!g.length)return'Aún no hay visualizaciones registradas para analizar géneros.';
+    return`<p>🎬 Géneros más vistos (todos): ${g.slice(0,4).map(([k,n])=>`<b>${esc(k)}</b> (${n})`).join(', ')}.</p><p>${v.length?'Entre clientes VIP lidera <b>'+esc(v[0][0])+'</b> ('+v[0][1]+' vistas).':'Aún no hay vistas de clientes VIP.'}</p>`+recomendarIA(d)}
+  if(/feedback|opini|calific|estrella|coment|satisf/.test(q)){
+    if(d.prom==null)return'Aún no hay feedback. Pídeles a tus primeros clientes que usen «Enviar Feedback / Calificar».';
+    const bajos=d.fb.filter(f=>f.estrellas<=2&&f.comentario).slice(0,3);
+    return`<p>⭐ Promedio: <b>${d.prom.toFixed(1)}/5</b> en ${d.fb.length} opinión(es).</p>${bajos.length?'<p>Quejas a revisar:</p><ul>'+bajos.map(f=>`<li>${esc(f.comentario)}</li>`).join('')+'</ul>':'<p>No hay opiniones bajas recientes. 👏</p>'}`}
+  if(/cliente|usuario|mejor/.test(q)){
+    const c={};d.vis.forEach(v=>c[v.usuario_id]=(c[v.usuario_id]||0)+1);
+    const t=ordenar(c).slice(0,3).map(([id,n])=>{const u=d.us.find(x=>x.id===id);return`<li>${esc(u?nom(u):'Usuario')}: ${n} vistas</li>`});
+    return t.length?'<p>🏆 Tus clientes más activos:</p><ul>'+t.join('')+'</ul>':'Aún no hay visualizaciones registradas.'}
+  return`<p>📊 Resumen: ${d.us.length} usuarios (${d.nvip} VIP), ${d.pel.length} películas, ${d.vis.length} visualizaciones, ingreso mensual ${sol(d.total)}${d.prom!=null?', feedback '+d.prom.toFixed(1)+'/5':''}.</p><p>Pregúntame por <b>películas a subir</b>, <b>plan más rentable</b>, <b>género favorito de VIP</b>, <b>feedback</b> o <b>mejores clientes</b>.</p>`
+}
+
+/* ===== Afiche promocional ===== */
+function afiche(id){
+  const p=todas[id];if(!p)return;const u=location.origin+'?peli='+p.id+'&sala=Party';
+  modal(`<h2>🎨 Afiche promocional</h2><div id="poster" class="poster"><img class="pbg" src="${esc(p.portadaUrl)}" alt=""><div class="pbg2"></div>
+  <div><small style="letter-spacing:4px">STREAMFLIX PRESENTA</small></div>
+  <div><span class="sello">${p.esVip?'VIP<br>★<br>EXCLUSIVO':'GRAN<br>★<br>ESTRENO'}</span><h1>${esc(p.titulo)}</h1><div style="margin-top:8px;font-size:18px">⭐ ${esc(p.calificacion)}/10 · ${esc(p.genero)}${p.anio?' · '+esc(p.anio):''}</div></div>
+  <div style="display:flex;justify-content:space-between;align-items:flex-end"><div style="text-align:left;font-size:12px">Escanea y mira ahora<br><b>Solo en StreamFlix</b></div><img alt="QR" style="background:#fff;padding:4px;border-radius:6px" width="84" height="84" crossorigin="anonymous" src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(u)}"></div></div>
+  <button class="gold" onclick="imprimirAfiche()">🖨️ Imprimir / Guardar como PDF</button>`)
+}
+function imprimirAfiche(){
+  const w=window.open('','_blank');if(!w){toast('Permite las ventanas emergentes para imprimir');return}
+  w.document.write('<html><head><meta charset="UTF-8"><title>Afiche StreamFlix</title><style>'+document.querySelector('style').textContent+'body{background:#fff}</style></head><body>'+$('poster').outerHTML+'</body></html>');
+  w.document.close();setTimeout(()=>w.print(),700)
+}
+
+/* ===== Feedback ===== */
+function abrirFeedback(){est=0;modal(`<h2>💬 Tu opinión</h2><div id="st">${[1,2,3,4,5].map(n=>`<span class="est" onclick="setEst(${n})">★</span>`).join('')}</div><input id="fc" placeholder="Cuéntanos qué te pareció…"><button class="red" onclick="enviarFeedback()">Enviar</button>`)}
+function setEst(n){est=n;document.querySelectorAll('#st .est').forEach((e,i)=>e.classList.toggle('on',i<n))}
+async function enviarFeedback(){
+  if(!est){toast('Elige de 1 a 5 estrellas');return}
+  const{error}=await sb.from('feedback').insert({usuario_id:UID,usuario_nombre:nom(usr),estrellas:est,comentario:$('fc').value.trim()});
+  if(error){err('Enviar feedback',error);toast('No se pudo enviar: '+error.message);return}
+  cerrarModal();toast('¡Gracias por tu opinión! 💛')
+}
+
+/* ===== Próximos estrenos al iniciar sesión ===== */
+async function estrenos(manual){
+  try{const r=await fetch(`/api/ia/estrenos?genero=${encodeURIComponent(favs().slice(0,3).join(','))}&usuario=${UID}`);ests=await r.json()}
+  catch(e){console.error('[StreamFlix] /api/ia/estrenos:',e);if(manual)toast('No se pudieron cargar los estrenos');return}
+  if(!UID)return;
+  if(!ests.length){if(manual)toast('Aún no hay estrenos programados');return}
+  if(!manual&&peli)return; /* modo cine: no interrumpir una película */
+  if(!manual)sessionStorage.setItem('estrenos_vistos','1');
+  ei=0;pintarEst()
+}
+const fechaL=f=>f?new Date(f+'T12:00:00').toLocaleDateString('es-PE',{day:'numeric',month:'long',year:'numeric'}):'Próximamente';
+function pintarEst(){const e=ests[ei];
+  modal(`<h2>🎬 Próximos Estrenos para Ti</h2><div style="max-width:560px;margin:auto"><iframe style="width:100%;height:290px;border:0;border-radius:12px;pointer-events:none" src="https://www.youtube.com/embed/${encodeURIComponent(e.youtubeId)}?autoplay=1&mute=1&controls=0&modestbranding=1&rel=0&playsinline=1" allow="autoplay"></iframe></div>
+  <div class="bar" style="justify-content:center;margin:12px"><button onclick="movEst(-1)">◀</button><b>${esc(e.titulo)}</b><button onclick="movEst(1)">▶</button></div>
+  <p style="color:var(--mut)">📅 Estreno: ${esc(fechaL(e.estreno))} · ${esc(e.genero)} · ${ei+1}/${ests.length}</p><p>${esc(e.sinopsis)}</p>
+  <button class="gold" onclick="recordar(${e.id})">🔔 Activar Recordatorio</button> <button class="red" onclick="cerrarModal()">✕ Ir al Catálogo</button>`)}
+function movEst(d){ei=(ei+d+ests.length)%ests.length;pintarEst()}
+function recordar(id){const k='recordatorios_'+UID;let l=[];try{l=JSON.parse(localStorage.getItem(k))||[]}catch(e){}
+  if(!l.includes(id))l.push(id);localStorage.setItem(k,JSON.stringify(l));toast('🔔 Recordatorio activado: te avisaremos del estreno')}
+
+/* ===== Búsquedas privadas (localStorage por perfil) ===== */
+const hk=()=>'busquedas_java_'+UID;
+function leer(){try{const h=JSON.parse(localStorage.getItem(hk()))||{};return Array.isArray(h)?{}:h}catch(e){return{}}}
+function topBusquedas(){return UID?Object.entries(leer()).sort((a,b)=>b[1]-a[1]).slice(0,5).map(x=>x[0]):[]}
+let tb=null;function buscarRetraso(e){if(e&&e.key==='Enter'){guardarBusqueda();return}clearTimeout(tb);tb=setTimeout(cargar,300)}
+function guardarBusqueda(){const v=$('q').value.trim().toLowerCase();if(!v||!UID)return;const h=leer();h[v]=(h[v]||0)+1;localStorage.setItem(hk(),JSON.stringify(h));mostrarHist();cargar()}
+function mostrarHist(){const t=topBusquedas();$('hist').style.display=t.length?'block':'none';$('lh').innerHTML=t.map(x=>`<span class="chip" data-t="${esc(x)}">${esc(x)}</span>`).join('');
+  document.querySelectorAll('#lh .chip').forEach(c=>c.onclick=()=>{$('q').value=c.dataset.t;cargar()})}
+
+/* ===== Footer: modales informativos ===== */
+const INFO={
+ nos:['🎬 Nosotros','<p><b>StreamFlix AI</b> es una plataforma de streaming creada como proyecto académico en <b>SENATI</b>. Combina un backend en Java Spring Boot con un Árbol de Decisión y recursividad para recomendar películas, y una base de datos en Supabase para cuentas, catálogo y reseñas en tiempo real.</p><h3>Nuestra misión</h3><p>Acercar cine independiente y de libre acceso, como los cortometrajes de Blender Studio, con una experiencia personalizada para cada persona.</p>'],
+ pri:['🔒 Política de Privacidad','<h3>Qué datos usamos</h3><p>Guardamos tu nombre, correo, plan contratado y las películas que ves para personalizar tu catálogo y calcular estadísticas del servicio.</p><h3>Datos en tu navegador</h3><p>Tus búsquedas, géneros favoritos, escenas guardadas y Mi Lista se almacenan solo en este navegador (localStorage), asociados a tu cuenta, y no se envían a terceros.</p><h3>Tus derechos</h3><p>Puedes pedir la corrección o eliminación de tu cuenta escribiendo al Centro de Ayuda. Los pagos de esta versión son simulados y no se guardan datos reales de tarjeta.</p>'],
+ ter:['📜 Términos y Condiciones','<h3>1. Uso del servicio</h3><p>StreamFlix es para uso personal. No compartas tu cuenta fuera de las pantallas incluidas en tu plan.</p><h3>2. Planes</h3><p>Personal S/ 19.90 (HD 720p), Pro S/ 29.90 (1080p y Watch Party) y Plus 4K S/ 39.90 (4K, Control Remoto y contenido VIP). Las funciones se habilitan según el plan activo.</p><h3>3. Contenido</h3><p>El catálogo se compone de obras de licencia libre u autorizadas. Está prohibido copiar o redistribuir el contenido.</p><h3>4. Pagos</h3><p>Esta versión académica utiliza una pasarela de pago simulada.</p>'],
+ ayu:['💬 Centro de Ayuda','<h3>No puedo usar el Control Remoto o el Watch Party</h3><p>El Watch Party está en los planes Pro y Plus 4K. El Control Remoto es exclusivo del Plan Plus 4K.</p><h3>¿Cómo cambio la calidad?</h3><p>Debajo del reproductor elige Auto, 720p, 1080p o 4K según tu plan.</p><h3>¿Cómo invito a un amigo?</h3><p>Dentro del reproductor pulsa «🔗 Invitar Amigos» y comparte el enlace copiado.</p><h3>¿Cómo guardo una escena?</h3><p>Escribe el minuto (mm:ss) y una nota, y pulsa «Guardar escena». La verás en «⭐ Mis Escenas Guardadas».</p><h3>Contacto</h3><p>ayuda@streamflix.pe</p>']};
+function info(k){const[t,h]=INFO[k];modal(`<h2>${t}</h2><div class="txt">${h}</div>`)}
+
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+tema();
+</script>
+</body>
+</html>

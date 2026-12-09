@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: streamflix
+    runtime: docker
+    plan: free
+    healthCheckPath: /
