@@ -359,11 +359,20 @@ function pintar(){
   $('cat').innerHTML=resto.map(p=>tarjeta(p,v,li)).join('')||(gz.length?'':'<p style="color:var(--mut)">Sin resultados.</p>');
   pintarMis();
 }
-function hero(){
-  const p=cat[0],h=$('hero');if(peli)return;if(!p){h.innerHTML='';hid=null;return}
-  const k=p.id+':'+prem;if(hid===k)return;hid=k;const b=bloq(p),y=encodeURIComponent(p.youtubeId);
-  h.innerHTML=`<div class="hero"><iframe src="https://www.youtube.com/embed/${y}?autoplay=1&mute=1&controls=0&modestbranding=1&rel=0&playsinline=1&loop=1&playlist=${y}" allow="autoplay"></iframe><div class="t"><small style="color:#fbbf24">⭐ DESTACADO PARA TI</small><h2 style="margin:4px 0;color:#fff">${esc(p.titulo)}</h2><small style="color:#ddd">${esc(p.genero)} · ${esc(p.anio||'')} · ${esc(p.pais||'')}</small><div style="margin-top:8px"><button class="red" onclick="${b?'abrirPlanes()':`ver(${p.id})`}">${b?'🔒 Desbloquear con VIP':'▶ Ver ahora'}</button></div></div></div>`;
+let heroPeli = null;
+function hero(forzar){
+  const h=$('hero');if(peli)return;
+  if(!cat.length){h.innerHTML='';hid=null;return}
+  if(!heroPeli||forzar||!cat.some(x=>x.id===heroPeli.id)){
+    const pref=cat.filter(x=>gustos().includes(x.genero));
+    const pool=pref.length?pref:cat;
+    heroPeli=pool[Math.floor(Math.random()*pool.length)];
+  }
+  const p=heroPeli,k=p.id+':'+prem;if(hid===k)return;hid=k;
+  const b=bloq(p),y=encodeURIComponent(p.youtubeId);
+  h.innerHTML=`<div class="hero"><iframe src="https://www.youtube.com/embed/${y}?autoplay=1&mute=1&controls=0&modestbranding=1&rel=0&playsinline=1&loop=1&playlist=${y}" allow="autoplay"></iframe><div class="t"><small style="color:#fbbf24">⭐ DESTACADO PARA TI</small><h2 style="margin:4px 0;color:#fff">${esc(p.titulo)}</h2><small style="color:#ddd">${esc(p.genero)} · ${esc(p.anio||'')} · ${esc(p.pais||'')}</small><div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="red" onclick="${b?'abrirPlanes()':`ver(${p.id})`}">${b?'🔒 Desbloquear con VIP':'▶ Ver ahora'}</button><button class="g" onclick="heroPeli=null;hid=null;hero(true)">↻ Otra sugerencia</button></div></div></div>`;
 }
+
 function trailer(c){c.querySelector('.mb').innerHTML=`<iframe src="https://www.youtube.com/embed/${encodeURIComponent(c.dataset.yt)}?autoplay=1&mute=1&controls=0&modestbranding=1&rel=0&playsinline=1&disablekb=1&fs=0" allow="autoplay"></iframe>`}
 function portada(c){c.querySelector('.mb').innerHTML=`<img src="${esc(c.dataset.img)}" alt="">`}
 const vistas=()=>{try{return JSON.parse(localStorage.getItem('vistas_'+UID))||[]}catch(e){return[]}};
