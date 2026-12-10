@@ -524,7 +524,8 @@ function panelProp(){
   if(!admin()){toast('Acceso solo para la propietaria');return}
   modal('<h2>⚙️ Panel Propietario</h2><div class="bar" style="justify-content:center;margin-bottom:12px"><button id="t1" onclick="tabP(1)">Agregar Película</button><button id="t2" onclick="tabP(2)">Mejores Clientes y Feedback</button><button id="t3" onclick="tabP(3)">🎨 Afiches</button><button id="t4" onclick="tabP(4)">🤖 Asistente IA Negocio</button></div><div id="tc" style="text-align:left"></div>');tabP(1)
 }
-function formPeli(){return`<h3>Agregar película manualmente</h3><input id="at" placeholder="Título"><input id="ag" placeholder="Género"><input id="aa" type="number" placeholder="Año"><input id="ap" placeholder="País / Estudio"><input id="ad" placeholder="Reparto / Director"><input id="as" placeholder="Sinopsis"><input id="ac" type="number" step="0.1" min="0" max="10" placeholder="Calificación (≥ 8.0 para aparecer en recomendados)"><input id="ay" placeholder="ID o URL completa de YouTube"><input id="ai" placeholder="URL de portada (opcional)"><label style="display:block;margin:8px;text-align:center"><input type="checkbox" id="av" style="display:inline;width:auto"> ¿Es VIP?</label><div style="text-align:center"><button class="red" onclick="guardarPeli()">Guardar película</button></div>`}
+function formPeli(){return`<h3>Agregar película manualmente</h3><input id="at" placeholder="Título"><input id="ag" placeholder="Género"><input id="aa" type="number" placeholder="Año"><input id="ap" placeholder="País / Estudio"><input id="ad" placeholder="Reparto / Director"><input id="as" placeholder="Sinopsis"><input id="ac" type="number" step="0.1" min="0" max="10" placeholder="Calificación (≥ 8.0 para aparecer en recomendados)"><input id="ay" placeholder="ID o URL completa de YouTube"><input id="ai" placeholder="URL de portada (opcional)"><label style="display:block;margin:8px;text-align:center"><input type="checkbox" id="av" style="display:inline;width:auto"> ¿Es VIP?</label><div style="text-align:center"><button class="red" onclick="guardarPeli()">Guardar película</button></div>`+`<h3 style="margin-top:16px">🗑️ Películas publicadas (Eliminar)</h3>`+cat.map(p=>`<div class="bar" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span>${esc(p.titulo)} <small style="color:var(--mut)">(${esc(p.genero)})</small></span><button class="red" onclick="borrarPeli(${p.id},'${esc(p.titulo)}')">🗑️ Eliminar</button></div>`).join('')
+}
 function sugerencias(){
   const ya=new Set(Object.values(todas).map(p=>p.youtubeId));
   return`<h3>🤖 Sugerencias de la IA: películas libres de Blender Studio</h3><p style="color:var(--mut);font-size:13px;margin:0">Cortometrajes reales y gratuitos, listos para publicar en 1 clic.</p><div class="sug">${SUG.map((s,i)=>`<div><img src="https://img.youtube.com/vi/${s.y}/hqdefault.jpg" alt="" style="width:100%;height:90px;object-fit:cover;border-radius:8px"><b>${esc(s.t)}</b><br><small style="color:var(--mut)">${esc(s.g)} · ${s.a} · ⭐ ${s.c}</small><br>${ya.has(s.y)?'<small>✅ Ya publicada</small>':`<button class="gold" style="width:100%;margin-top:6px" onclick="publicarSug(${i},this)">🚀 Publicar en 1 clic</button>`}</div>`).join('')}</div>`
@@ -533,6 +534,17 @@ async function insertar(o){
   const{data:u}=await sb.from('peliculas').select('id').order('id',{ascending:false}).limit(1);
   return sb.from('peliculas').insert({id:(u?.[0]?.id||0)+1,relacionadas:[],...o})
 }
+async function borrarPeli(id,t){
+  if(!confirm('¿Eliminar "'+t+'" del catálogo?'))return;
+  const {error}=await sb.from('peliculas').delete().eq('id',id);
+  if(error){toast('No se pudo eliminar: '+error.message);return;}
+  cat=cat.filter(x=>x.id!==id);delete todas[id];
+  pintarMoods();pintar();hero(true);tabP(1);
+  toast('🗑️ "'+t+'" eliminada en vivo');
+}
+
+
+
 async function publicarSug(i,b){
   if(!admin())return;const s=SUG[i];b.disabled=true;
   const{error}=await insertar({titulo:s.t,genero:s.g,calificacion:s.c,youtube_id:s.y,portada_url:`https://img.youtube.com/vi/${s.y}/hqdefault.jpg`,es_vip:false,anio:s.a,pais:'Países Bajos - Blender Studio',director:s.d,sinopsis:s.s});
