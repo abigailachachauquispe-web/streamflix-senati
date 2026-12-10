@@ -310,6 +310,16 @@ async function cargar(){
   try{const r=await fetch(`/api/ia/recomendar?premium=${prem}&busqueda=${encodeURIComponent($('q').value)}&genero=${encodeURIComponent(favs().join(','))}&usuario=${UID}`);
     if(!r.ok)throw new Error('HTTP '+r.status);cat=await r.json()}
   catch(e){console.error('[StreamFlix] /api/ia/recomendar:',e);$('cat').innerHTML='<p style="color:var(--mut)">No se pudo cargar el catálogo.</p>';return}
+    try{
+    const {data:dbP}=await sb.from('peliculas').select('*').order('id');
+    const qBusq=nz($('q').value);
+    (dbP||[]).forEach(x=>{
+      const p={id:x.id,titulo:x.titulo,genero:x.genero,calificacion:x.calificacion,youtubeId:x.youtube_id,portadaUrl:x.portada_url,esVip:x.es_vip,anio:x.anio,pais:x.pais,director:x.director,sinopsis:x.sinopsis};
+      todas[p.id]=p;
+      if(!cat.some(c=>c.id===p.id)&&(!qBusq||nz(p.titulo).includes(qBusq)||nz(p.genero).includes(qBusq)))cat.push(p);
+    });
+  }catch(e){}
+
   cat.forEach(p=>todas[p.id]=p);
   sugBusq=[];
   if(!cat.length&&$('q').value.trim()){
